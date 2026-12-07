@@ -1,0 +1,155 @@
+import os
+import sqlite3
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DB_TYPE = os.getenv("DB_TYPE", "sqlite").lower()
+BASE_DIR = Path(__file__).resolve().parent.parent
+SQLITE_PATH = BASE_DIR / "it_service_portal.db"
+
+
+class DBWrapper:
+    """Unified database wrapper supporting both MySQL and SQLite."""
+
+    def __init__(self, conn, is_mysql: bool):
+        self.conn = conn
+        self.is_mysql = is_mysql
+
+    def execute(self, query: str, params: tuple = ()):
+        if not self.is_mysql:
+            query = query.replace("%s", "?")
+        cursor = self.conn.cursor(dictionary=True) if self.is_mysql else self.conn.cursor()
+        cursor.execute(query, params)
+        return cursor
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+
+def get_db() -> DBWrapper:
+    """Return a database connection based on DB_TYPE in .env."""
+    if DB_TYPE == "mysql":
+        import mysql.connector
+
+        conn = mysql.connector.connect(
+            host=os.getenv("MYSQL_HOST", "localhost"),
+            port=int(os.getenv("MYSQL_PORT", "3306")),
+            user=os.getenv("MYSQL_USER", "root"),
+            password=os.getenv("MYSQL_PASSWORD", ""),
+            database=os.getenv("MYSQL_DATABASE", "it_service_portal"),
+        )
+        return DBWrapper(conn, is_mysql=True)
+
+    conn = sqlite3.connect(SQLITE_PATH)
+    conn.row_factory = sqlite3.Row
+    return DBWrapper(conn, is_mysql=False)
+
+
+def row_to_dict(row) -> dict:
+    """Convert a database row to a standard Python dictionary."""
+    if row is None:
+        return None
+    return dict(row)
+
+
+def init_db():
+    """Create tables if they do not exist and seed a default admin user."""
+    if DB_TYPE == "mysql":
+        import mysql.connector
+
+        root_conn = mysql.connector.connect(
+            host=os.getenv("MYSQL_HOST", "localhost"),
+            port=int(os.getenv("MYSQL_PORT", "3306")),
+            user=os.getenv("MYSQL_USER", "root"),
+            password=os.getenv("MYSQL_PASSWORD", ""),
+        )
+        root_cursor = root_conn.cursor()
+        db_name = os.getenv("MYSQL_DATABASE", "it_service_portal")
+        root_cursor.execute(f"CREATE DATABASE IF NOT EXISTS {db_name}")
+        root_conn.commit()
+        root_conn.close()
+
+    db = get_db()
+    auto_inc = "INT AUTO_INCREMENT PRIMARY KEY" if db.is_mysql else "INTEGER PRIMARY KEY AUTOINCREMENT"
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS users (
+            id {auto_inc},
+            username VARCHAR(100) UNIQUE NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            role VARCHAR(50) DEFAULT 'Engineer',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS incidents (
+            id {auto_inc},
+            title VARCHAR(200) NOT NULL,
+            category VARCHAR(100) NOT NULL,
+            priority VARCHAR(50) NOT NULL,
+            status VARCHAR(50) DEFAULT 'Open',
+            assigned_to VARCHAR(100) DEFAULT 'Unassigned',
+            description TEXT,
+            created_by VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS problems (
+            id {auto_inc},
+            title VARCHAR(200) NOT NULL,
+            root_cause TEXT,
+            impact VARCHAR(50) NOT NULL,
+            status VARCHAR(50) DEFAULT 'Investigating',
+            related_incident VARCHAR(100),
+            created_by VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS changes (
+            id {auto_inc},
+            title VARCHAR(200) NOT NULL,
+            change_type VARCHAR(50) NOT NULL,
+            risk_level VARCHAR(50) NOT NULL,
+            status VARCHAR(50) DEFAULT 'Pending Approval',
+            implementation_plan TEXT,
+            file_name VARCHAR(255),
+            file_path VARCHAR(500),
+            created_by VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS ai_logs (
+            id {auto_inc},
+            username VARCHAR(100),
+            prompt TEXT NOT NULL,
+            response TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # Seed default user (admin / admin123) if users table is empty
+    cur = db.execute("SELECT COUNT(*) AS cnt FROM users")
+    row = cur.fetchone()
+    count = row["cnt"] if isinstance(row, dict) else row[0]
+    if count == 0:
+        from backend.auth import hash_password
+
+        db.execute(
+            "INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)",
+            ("admin", hash_password("admin123"), "Admin"),
+        )
+
+    db.commit()
+    db.close()

@@ -1,0 +1,14 @@
+# Virtual environment
+venv/
+
+# Environment variables & secrets (NEVER push .env to GitHub!)
+.env
+
+# Local SQLite database & uploaded files
+*.db
+uploads/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/

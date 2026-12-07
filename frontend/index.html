@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Service Portal — Login</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>IT Service Portal</h1>
+      <p>Incident • Problem • Change • AI Assistant</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+      <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <div class="form-group">
+        <label for="login-username">Username</label>
+        <input type="text" id="login-username" placeholder="Enter username" required />
+      </div>
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" placeholder="Enter password" required />
+      </div>
+      <button type="submit" class="btn-primary full-width">Sign In</button>
+      <p class="demo-hint">Default login: <strong>admin</strong> / <strong>admin123</strong></p>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <div class="form-group">
+        <label for="reg-username">Username</label>
+        <input type="text" id="reg-username" placeholder="Choose username" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <input type="password" id="reg-password" placeholder="Choose password" required />
+      </div>
+      <button type="submit" class="btn-primary full-width">Create Account</button>
+    </form>
+
+    <div id="auth-message" class="message-box hidden"></div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("token");
+    if (token) {
+      window.location.href = "/dashboard";
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById("tab-login").classList.toggle("active", tab === "login");
+      document.getElementById("tab-register").classList.toggle("active", tab === "register");
+      document.getElementById("login-form").classList.toggle("hidden", tab !== "login");
+      document.getElementById("register-form").classList.toggle("hidden", tab !== "register");
+      document.getElementById("auth-message").classList.add("hidden");
+    }
+
+    function showAuthMsg(text, isError = false) {
+      const box = document.getElementById("auth-message");
+      box.textContent = text;
+      box.className = `message-box ${isError ? "error" : "success"}`;
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthMsg(data.detail || "Login failed", true);
+          return;
+        }
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("username", data.username);
+        window.location.href = "/dashboard";
+      } catch (err) {
+        showAuthMsg("Server error. Make sure backend is running.", true);
+      }
+    });
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("reg-username").value.trim();
+      const password = document.getElementById("reg-password").value;
+
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthMsg(data.detail || "Registration failed", true);
+          return;
+        }
+        showAuthMsg("Account created! You can now log in.", false);
+        switchAuthTab("login");
+      } catch (err) {
+        showAuthMsg("Server error.", true);
+      }
+    });
+  </script>
+</body>
+</html>
