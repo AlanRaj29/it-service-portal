@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Answerson ServiceHub — Sign In</title>
-  <link rel="stylesheet" href="/static/style.css?v=4" />
+  <link rel="stylesheet" href="/static/style.css?v=5" />
 </head>
 <body class="auth-body">
   <div class="auth-shell">
@@ -41,7 +41,10 @@
         </div>
         <div class="form-group">
           <label for="login-password">Password</label>
-          <input type="password" id="login-password" placeholder="Enter password" required />
+          <div class="password-wrap">
+            <input type="password" id="login-password" placeholder="Enter password" required />
+            <button type="button" class="toggle-eye" onclick="togglePassword('login-password', this)" title="Show/Hide Password">👁</button>
+          </div>
         </div>
         <button type="submit" class="btn-primary full-width">Sign In</button>
 
@@ -62,7 +65,10 @@
         </div>
         <div class="form-group">
           <label for="reg-password">Password</label>
-          <input type="password" id="reg-password" placeholder="Choose password" required />
+          <div class="password-wrap">
+            <input type="password" id="reg-password" placeholder="Choose password" required />
+            <button type="button" class="toggle-eye" onclick="togglePassword('reg-password', this)" title="Show/Hide Password">👁</button>
+          </div>
         </div>
         <button type="submit" class="btn-primary full-width">Create Caller Account</button>
       </form>
@@ -80,6 +86,13 @@
     function fillDemo(user, pass) {
       document.getElementById("login-username").value = user;
       document.getElementById("login-password").value = pass;
+    }
+
+    function togglePassword(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const isHidden = inp.type === "password";
+      inp.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "🙈" : "👁";
     }
 
     function switchAuthTab(tab) {

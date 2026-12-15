@@ -176,6 +176,32 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 2.5rem;
+}
+
+.toggle-eye {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 1rem;
+  padding: 0.2rem;
+  line-height: 1;
+}
+
+.toggle-eye:hover {
+  color: var(--text);
+}
+
 .readonly-input {
   background: #f8fafc;
   color: #475569;

@@ -8,8 +8,8 @@ if (!token) {
 
 let currentIncidentId = null;
 
-document.getElementById("user-badge").textContent = `${username} • ${userRole}`;
-document.getElementById("inc-caller").value = username;
+document.getElementById("user-badge").textContent =
+  username.toLowerCase() === userRole.toLowerCase() ? userRole : `${username} • ${userRole}`;
 
 // Role-based UI visibility
 if (userRole === "Admin") {
@@ -200,7 +200,6 @@ document.getElementById("incident-form").addEventListener("submit", async (e) =>
       return;
     }
     e.target.reset();
-    document.getElementById("inc-caller").value = username;
     toggleCreateIncident(false);
     showToast(`Created ${data.incident_number}`, "success");
     loadIncidents("All");
