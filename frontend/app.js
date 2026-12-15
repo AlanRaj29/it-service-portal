@@ -8,7 +8,7 @@ if (!token) {
 
 let currentIncidentId = null;
 
-document.getElementById("user-badge").textContent = `Hi, ${username} (${userRole})`;
+document.getElementById("user-badge").textContent = `${username} • ${userRole}`;
 document.getElementById("inc-caller").value = username;
 
 // Role-based UI visibility
@@ -17,6 +17,7 @@ if (userRole === "Admin") {
   document.getElementById("role-info-text").textContent =
     "Role: Admin — Full access to create, edit, delete records, resolve incidents, and manage user roles.";
 } else if (userRole === "ITIL") {
+  document.getElementById("btn-toggle-new-inc").classList.add("hidden");
   document.getElementById("create-incident-card").classList.add("hidden");
   document.getElementById("create-problem-card").classList.add("hidden");
   document.getElementById("create-change-card").classList.add("hidden");
@@ -25,6 +26,16 @@ if (userRole === "Admin") {
 } else {
   document.getElementById("role-info-text").textContent =
     "Role: Caller — You can submit Incidents/Problems/Changes and post comments on your tickets.";
+}
+
+function showToast(msg, type = "") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => {
+    t.classList.add("hidden");
+  }, 3000);
 }
 
 function authHeaders(isJson = true) {
@@ -40,11 +51,21 @@ function logout() {
   window.location.href = "/";
 }
 
+const SECTION_TITLES = {
+  dashboard: "Dashboard",
+  incidents: "My Incidents",
+  problems: "My Problems",
+  changes: "My Change Requests",
+  ai: "ServiceHub Copilot",
+  users: "User Role Management",
+};
+
 function showSection(name, btn) {
   document.querySelectorAll(".page-section").forEach((s) => s.classList.add("hidden"));
   document.getElementById(`section-${name}`).classList.remove("hidden");
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  document.getElementById("topbar-title").textContent = SECTION_TITLES[name] || "Answerson ServiceHub";
 
   if (name === "dashboard") loadStats();
   if (name === "incidents") {
@@ -56,6 +77,15 @@ function showSection(name, btn) {
   if (name === "users") loadUsers();
 }
 
+function toggleCreateIncident(forceState = null) {
+  const card = document.getElementById("create-incident-card");
+  if (forceState === false) {
+    card.classList.add("hidden");
+  } else {
+    card.classList.toggle("hidden");
+  }
+}
+
 async function apiFetch(url, options = {}) {
   const res = await fetch(url, options);
   if (res.status === 401) {
@@ -63,6 +93,26 @@ async function apiFetch(url, options = {}) {
     return null;
   }
   return res;
+}
+
+function statusBadge(status) {
+  const map = {
+    Open: "badge-open",
+    "In Progress": "badge-progress",
+    Resolved: "badge-resolved",
+    Closed: "badge-closed",
+  };
+  return `<span class="badge ${map[status] || "badge-open"}">${escapeHtml(status)}</span>`;
+}
+
+function priorityBadge(priority) {
+  const map = {
+    Critical: "badge-critical",
+    High: "badge-high",
+    Medium: "badge-medium",
+    Low: "badge-low",
+  };
+  return `<span class="badge ${map[priority] || "badge-low"}">${escapeHtml(priority)}</span>`;
 }
 
 // ========================
@@ -101,6 +151,11 @@ async function loadIncidents(status = "All", btn = null) {
   const json = await res.json();
 
   const tbody = document.getElementById("incidents-tbody");
+  if (!json.data.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:1.5rem;">No incidents found. Click <strong>+ New Incident</strong> to create one.</td></tr>`;
+    return;
+  }
+
   tbody.innerHTML = json.data
     .map(
       (item) => `
@@ -110,8 +165,8 @@ async function loadIncidents(status = "All", btn = null) {
       <td>${escapeHtml(item.caller || "-")}</td>
       <td>${escapeHtml(item.assigned_to)}</td>
       <td>${escapeHtml(item.category)}</td>
-      <td>${escapeHtml(item.priority)}</td>
-      <td>${escapeHtml(item.status)}</td>
+      <td>${priorityBadge(item.priority)}</td>
+      <td>${statusBadge(item.status)}</td>
       <td>
         <button class="btn-sm btn-primary" onclick="event.stopPropagation(); openIncidentDetail(${item.id})">Open</button>
       </td>
@@ -139,16 +194,18 @@ document.getElementById("incident-form").addEventListener("submit", async (e) =>
       body: JSON.stringify(payload),
     });
     if (!res) return;
+    const data = await res.json();
     if (!res.ok) {
-      const err = await res.json();
-      alert(err.detail || "Could not create incident");
+      showToast(data.detail || "Could not create incident", "error");
       return;
     }
     e.target.reset();
     document.getElementById("inc-caller").value = username;
+    toggleCreateIncident(false);
+    showToast(`Created ${data.incident_number}`, "success");
     loadIncidents("All");
   } catch (err) {
-    alert("Error saving incident: " + err.message);
+    showToast("Error saving incident: " + err.message, "error");
   }
 });
 
@@ -173,14 +230,12 @@ async function openIncidentDetail(id) {
   document.getElementById("det-short-desc").value = inc.short_description || inc.title;
   document.getElementById("det-desc").value = inc.description || "";
 
-  // Show resolution fields if present
   const hasRes = Boolean(inc.resolution_code || inc.resolution_notes);
   document.getElementById("det-res-code-wrap").classList.toggle("hidden", !hasRes);
   document.getElementById("det-res-notes-wrap").classList.toggle("hidden", !hasRes);
   document.getElementById("det-res-code").value = inc.resolution_code || "";
   document.getElementById("det-res-notes").value = inc.resolution_notes || "";
 
-  // Enforce Role-Based Access on Record View
   const isItil = userRole === "ITIL";
   const isAdmin = userRole === "Admin";
   ["det-status", "det-caller", "det-assigned", "det-category", "det-priority", "det-short-desc", "det-desc"].forEach(
@@ -192,8 +247,8 @@ async function openIncidentDetail(id) {
   document.getElementById("btn-complete-inc").classList.toggle("hidden", isItil);
   document.getElementById("btn-delete-inc").classList.toggle("hidden", !isAdmin);
   document.getElementById("detail-role-notice").textContent = isItil
-    ? "ITIL Read-Only Mode: You can view incident details and post Work Notes below."
-    : `Logged in as ${username} (${userRole})`;
+    ? "ITIL Read-Only Mode: You can view details and post Work Notes below."
+    : `Editing as ${username} (${userRole})`;
 
   renderWorkNotes(json.notes || []);
 }
@@ -237,6 +292,7 @@ async function postWorkNote() {
   });
   if (res && res.ok) {
     textarea.value = "";
+    showToast("Work note posted", "success");
     openIncidentDetail(currentIncidentId);
   }
 }
@@ -246,7 +302,7 @@ async function saveIncidentDetail() {
   const payload = {
     status: document.getElementById("det-status").value,
     caller: document.getElementById("det-caller").value.trim(),
-    assigned_to: document.getElementById("det-assigned").value.trim(),
+    assigned_to: document.getElementById("det-assigned").value.trim() || "Unassigned",
     category: document.getElementById("det-category").value,
     priority: document.getElementById("det-priority").value,
     short_description: document.getElementById("det-short-desc").value.trim(),
@@ -259,11 +315,11 @@ async function saveIncidentDetail() {
     body: JSON.stringify(payload),
   });
   if (res && res.ok) {
-    alert("Incident updated!");
+    showToast("Incident updated!", "success");
     openIncidentDetail(currentIncidentId);
   } else if (res) {
     const err = await res.json();
-    alert(err.detail || "Update failed");
+    showToast(err.detail || "Update failed", "error");
   }
 }
 
@@ -274,6 +330,7 @@ async function deleteCurrentIncident() {
     headers: authHeaders(),
   });
   if (res && res.ok) {
+    showToast("Incident deleted", "success");
     closeIncidentDetail();
     loadIncidents("All");
   }
@@ -329,9 +386,9 @@ async function aiFillResolution() {
     });
     if (!res) return;
     const data = await res.json();
-    // Fill fields ONLY — user reviews/edits and clicks Save Resolution manually
     document.getElementById("modal-res-code").value = data.resolution_code || "Other";
     document.getElementById("modal-res-notes").value = data.resolution_notes || "";
+    showToast("AI filled resolution preview — click Save Resolution to confirm");
   } finally {
     btn.disabled = false;
     btn.textContent = "✨ AI Resolve (Fill Only)";
@@ -353,6 +410,7 @@ async function saveResolution() {
   });
   if (res && res.ok) {
     closeCompleteModal();
+    showToast("Incident marked Resolved!", "success");
     openIncidentDetail(currentIncidentId);
   }
 }
@@ -371,7 +429,7 @@ async function loadProblems() {
     <tr>
       <td>#${item.id}</td>
       <td>${escapeHtml(item.title)}</td>
-      <td>${escapeHtml(item.impact)}</td>
+      <td>${priorityBadge(item.impact)}</td>
       <td>${escapeHtml(item.related_incident || "-")}</td>
       <td>${escapeHtml(item.root_cause || "-")}</td>
       <td>
@@ -405,6 +463,7 @@ document.getElementById("problem-form").addEventListener("submit", async (e) => 
     body: JSON.stringify(payload),
   });
   e.target.reset();
+  showToast("Problem logged", "success");
   loadProblems();
 });
 
@@ -414,10 +473,12 @@ async function updateProblemStatus(id, status) {
     headers: authHeaders(),
     body: JSON.stringify({ status }),
   });
+  showToast("Problem updated", "success");
 }
 
 async function deleteProblem(id) {
   await apiFetch(`/api/problems/${id}`, { method: "DELETE", headers: authHeaders() });
+  showToast("Problem deleted", "success");
   loadProblems();
 }
 
@@ -436,7 +497,7 @@ async function loadChanges() {
       <td>#${item.id}</td>
       <td>${escapeHtml(item.title)}</td>
       <td>${escapeHtml(item.change_type)}</td>
-      <td>${escapeHtml(item.risk_level)}</td>
+      <td>${priorityBadge(item.risk_level)}</td>
       <td>${escapeHtml(item.status)}</td>
       <td>
         ${
@@ -473,6 +534,7 @@ document.getElementById("change-form").addEventListener("submit", async (e) => {
     body: formData,
   });
   e.target.reset();
+  showToast("Change request submitted", "success");
   loadChanges();
 });
 
@@ -490,6 +552,7 @@ async function downloadChangeFile(id, fileName) {
 
 async function deleteChange(id) {
   await apiFetch(`/api/changes/${id}`, { method: "DELETE", headers: authHeaders() });
+  showToast("Change request deleted", "success");
   loadChanges();
 }
 
@@ -517,7 +580,7 @@ document.getElementById("ai-form").addEventListener("submit", async (e) => {
     document.getElementById("ai-json-output").textContent = JSON.stringify(data, null, 2);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Send Request to Copilot";
+    btn.textContent = "✨ Send Request to Copilot";
   }
 });
 
@@ -557,6 +620,7 @@ async function changeUserRole(targetUsername, newRole) {
     body: JSON.stringify({ role: newRole }),
   });
   if (res && res.ok) {
+    showToast(`Updated ${targetUsername}'s role to ${newRole}`, "success");
     loadUsers();
   }
 }

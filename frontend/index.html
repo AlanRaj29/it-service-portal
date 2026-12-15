@@ -3,58 +3,83 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Answerson ServiceHub — Login</title>
-  <link rel="stylesheet" href="/static/style.css" />
+  <title>Answerson ServiceHub — Sign In</title>
+  <link rel="stylesheet" href="/static/style.css?v=4" />
 </head>
 <body class="auth-body">
-  <div class="auth-card">
-    <div class="auth-header">
-      <h1>Answerson ServiceHub</h1>
-      <p>Incident • Problem • Change • ServiceHub Copilot</p>
+  <div class="auth-shell">
+    <div class="auth-brand-panel">
+      <div>
+        <span class="brand-pill">ITSM PLATFORM</span>
+        <h1>Answerson ServiceHub</h1>
+        <p>Unified internal portal for IT Support & Operations teams to track Incidents, Problems, Changes, and AI-assisted resolutions.</p>
+        <ul class="brand-features">
+          <li>✓ Role-based access (Admin, ITIL, Caller)</li>
+          <li>✓ Full Incident lifecycle & chronological Work Notes</li>
+          <li>✓ Change Requests with file attachment storage</li>
+          <li>✓ ServiceHub Copilot (Gemini AI Summaries & Resolution)</li>
+        </ul>
+      </div>
+      <div style="font-size: 0.78rem; color: #94a3b8;">
+        Answerson Internal Operations • FastAPI + MySQL
+      </div>
     </div>
 
-    <div class="auth-tabs">
-      <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
-      <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Sign in to access your IT Service workspace</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" placeholder="Enter username" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn-primary full-width">Sign In</button>
+
+        <div class="quick-roles">
+          <div class="quick-roles-title">Quick Fill Demo Account</div>
+          <div class="quick-role-btns">
+            <button type="button" class="role-chip" onclick="fillDemo('admin', 'admin123')">Admin</button>
+            <button type="button" class="role-chip" onclick="fillDemo('itil_user', 'itil123')">ITIL (Notes Only)</button>
+            <button type="button" class="role-chip" onclick="fillDemo('caller_user', 'caller123')">Caller</button>
+          </div>
+        </div>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <input type="text" id="reg-username" placeholder="Choose username" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" placeholder="Choose password" required />
+        </div>
+        <button type="submit" class="btn-primary full-width">Create Caller Account</button>
+      </form>
+
+      <div id="auth-message" class="message-box hidden"></div>
     </div>
-
-    <form id="login-form" class="auth-form">
-      <div class="form-group">
-        <label for="login-username">Username</label>
-        <input type="text" id="login-username" placeholder="Enter username" required />
-      </div>
-      <div class="form-group">
-        <label for="login-password">Password</label>
-        <input type="password" id="login-password" placeholder="Enter password" required />
-      </div>
-      <button type="submit" class="btn-primary full-width">Sign In</button>
-      <div class="demo-hint">
-        <strong>Demo Accounts:</strong><br />
-        Admin: <b>admin</b> / <b>admin123</b><br />
-        ITIL (Work Notes Only): <b>itil_user</b> / <b>itil123</b><br />
-        Caller: <b>caller_user</b> / <b>caller123</b>
-      </div>
-    </form>
-
-    <form id="register-form" class="auth-form hidden">
-      <div class="form-group">
-        <label for="reg-username">Username</label>
-        <input type="text" id="reg-username" placeholder="Choose username" required />
-      </div>
-      <div class="form-group">
-        <label for="reg-password">Password</label>
-        <input type="password" id="reg-password" placeholder="Choose password" required />
-      </div>
-      <button type="submit" class="btn-primary full-width">Create Account (Caller)</button>
-    </form>
-
-    <div id="auth-message" class="message-box hidden"></div>
   </div>
 
   <script>
     const token = localStorage.getItem("token");
     if (token) {
       window.location.href = "/dashboard";
+    }
+
+    function fillDemo(user, pass) {
+      document.getElementById("login-username").value = user;
+      document.getElementById("login-password").value = pass;
     }
 
     function switchAuthTab(tab) {
@@ -112,7 +137,7 @@
           showAuthMsg(data.detail || "Registration failed", true);
           return;
         }
-        showAuthMsg("Account created! You can now log in.", false);
+        showAuthMsg("Account created! You can now sign in.", false);
         switchAuthTab("login");
       } catch (err) {
         showAuthMsg("Server error.", true);

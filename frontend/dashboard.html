@@ -4,347 +4,378 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Answerson ServiceHub — IT Support Portal</title>
-  <link rel="stylesheet" href="/static/style.css?v=3" />
+  <link rel="stylesheet" href="/static/style.css?v=4" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">Answerson ServiceHub</div>
-    <nav class="nav-links">
-      <button class="nav-btn active" onclick="showSection('dashboard', this)">Dashboard</button>
-      <button class="nav-btn" onclick="showSection('incidents', this)">My Incidents</button>
-      <button class="nav-btn" onclick="showSection('problems', this)">My Problems</button>
-      <button class="nav-btn" onclick="showSection('changes', this)">My Change</button>
-      <button class="nav-btn" onclick="showSection('ai', this)">ServiceHub Copilot</button>
-      <button class="nav-btn hidden" id="nav-users-btn" onclick="showSection('users', this)">User Roles</button>
-    </nav>
-    <div class="user-area">
-      <span id="user-badge">User</span>
-      <button class="btn-logout" onclick="logout()">Logout</button>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>ServiceHub</h1>
+        <span>Answerson IT Portal</span>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" onclick="showSection('dashboard', this)">📊 Dashboard</button>
+        <button class="nav-btn" onclick="showSection('incidents', this)">🎫 My Incidents</button>
+        <button class="nav-btn" onclick="showSection('problems', this)">🔍 My Problems</button>
+        <button class="nav-btn" onclick="showSection('changes', this)">🔄 My Change</button>
+        <button class="nav-btn" onclick="showSection('ai', this)">✨ ServiceHub Copilot</button>
+        <button class="nav-btn hidden" id="nav-users-btn" onclick="showSection('users', this)">🛡️ User Roles</button>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/docs" target="_blank" style="color: #94a3b8; text-decoration: none;">API Docs (/docs) ↗</a>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="user-area">
+          <div class="user-pill" id="user-badge">User</div>
+          <button class="btn-logout" onclick="logout()">Sign Out</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- 1. DASHBOARD -->
+        <section id="section-dashboard" class="page-section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h3>My Incidents</h3>
+              <p class="stat-number" id="stat-inc-total">0</p>
+              <small id="stat-inc-detail" class="muted-text">Open: 0 | In Progress: 0 | Resolved: 0</small>
+            </div>
+            <div class="stat-card purple">
+              <h3>My Problems</h3>
+              <p class="stat-number" id="stat-prob-total">0</p>
+              <small id="stat-prob-detail" class="muted-text">Investigating: 0 | Resolved: 0</small>
+            </div>
+            <div class="stat-card green">
+              <h3>My Changes</h3>
+              <p class="stat-number" id="stat-chg-total">0</p>
+              <small id="stat-chg-detail" class="muted-text">Pending: 0 | Approved: 0</small>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Access & Workspace Info</h3>
+            <p id="role-info-text"></p>
+          </div>
+        </section>
+
+        <!-- 2. MY INCIDENTS (LIST + RECORD DETAIL) -->
+        <section id="section-incidents" class="page-section hidden">
+          <!-- LIST VIEW -->
+          <div id="incidents-list-view">
+            <div class="section-header">
+              <h2>My Incidents</h2>
+              <button class="btn-primary" id="btn-toggle-new-inc" onclick="toggleCreateIncident()">+ New Incident</button>
+            </div>
+
+            <div class="card hidden" id="create-incident-card">
+              <h3>Create New Incident</h3>
+              <form id="incident-form" class="grid-form">
+                <div>
+                  <label class="field-label">Caller</label>
+                  <input type="text" id="inc-caller" placeholder="Caller name" required />
+                </div>
+                <div>
+                  <label class="field-label">Assigned To</label>
+                  <input type="text" id="inc-assigned" placeholder="Assignee name (optional)" />
+                </div>
+                <div>
+                  <label class="field-label">Category</label>
+                  <select id="inc-category" required>
+                    <option value="">Select Category</option>
+                    <option value="Network">Network</option>
+                    <option value="Software">Software</option>
+                    <option value="Hardware">Hardware</option>
+                    <option value="Database">Database</option>
+                    <option value="Access">Access / Login</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Priority</label>
+                  <select id="inc-priority" required>
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+                <div class="full-span">
+                  <label class="field-label">Short Description</label>
+                  <input type="text" id="inc-short-desc" placeholder="Brief summary (e.g., VPN Connection Failed)" required />
+                </div>
+                <div class="full-span">
+                  <label class="field-label">Description</label>
+                  <textarea id="inc-desc" placeholder="Detailed steps or impact..." rows="2"></textarea>
+                </div>
+                <div class="full-span" style="display:flex; gap:0.5rem;">
+                  <button type="submit" class="btn-primary">Save Incident</button>
+                  <button type="button" class="btn-secondary" onclick="toggleCreateIncident(false)">Cancel</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="filter-bar">
+              <button class="filter-btn active" onclick="loadIncidents('All', this)">All</button>
+              <button class="filter-btn" onclick="loadIncidents('Open', this)">Open</button>
+              <button class="filter-btn" onclick="loadIncidents('In Progress', this)">In Progress</button>
+              <button class="filter-btn" onclick="loadIncidents('Resolved', this)">Resolved</button>
+            </div>
+
+            <div class="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Number</th>
+                    <th>Short Description</th>
+                    <th>Caller</th>
+                    <th>Assigned To</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="incidents-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- RECORD DETAIL VIEW -->
+          <div id="incident-detail-view" class="hidden">
+            <div class="record-header">
+              <div>
+                <h2 id="detail-inc-heading">Incident INC0001</h2>
+                <small id="detail-role-notice" class="muted-text"></small>
+              </div>
+              <div class="action-bar">
+                <button class="btn-secondary" onclick="closeIncidentDetail()">← Back</button>
+                <button class="btn-primary" id="btn-save-inc" onclick="saveIncidentDetail()">Save / Update</button>
+                <button class="btn-ai" id="btn-ai-summarize" onclick="summarizeIncidentAI()">✨ AI Summarize</button>
+                <button class="btn-success" id="btn-complete-inc" onclick="openCompleteModal()">✓ Complete</button>
+                <button class="btn-danger hidden" id="btn-delete-inc" onclick="deleteCurrentIncident()">Delete</button>
+              </div>
+            </div>
+
+            <!-- AI SUMMARY OUTPUT BOX -->
+            <div id="detail-ai-summary-box" class="card ai-summary-card hidden">
+              <h3>✨ ServiceHub Copilot — Incident Summary</h3>
+              <div id="detail-ai-summary-text" class="ai-answer"></div>
+              <details>
+                <summary style="cursor:pointer; font-size:0.82rem; color:#6d28d9; font-weight:600;">View Raw JSON Response</summary>
+                <pre id="detail-ai-summary-json" class="json-box"></pre>
+              </details>
+            </div>
+
+            <!-- INCIDENT RECORD FORM -->
+            <div class="card">
+              <div class="grid-form">
+                <div>
+                  <label class="field-label">Incident Number</label>
+                  <input type="text" id="det-number" readonly class="readonly-input" />
+                </div>
+                <div>
+                  <label class="field-label">Status</label>
+                  <select id="det-status">
+                    <option value="Open">Open</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Caller</label>
+                  <input type="text" id="det-caller" />
+                </div>
+                <div>
+                  <label class="field-label">Assigned To</label>
+                  <input type="text" id="det-assigned" />
+                </div>
+                <div>
+                  <label class="field-label">Category</label>
+                  <select id="det-category">
+                    <option value="Network">Network</option>
+                    <option value="Software">Software</option>
+                    <option value="Hardware">Hardware</option>
+                    <option value="Database">Database</option>
+                    <option value="Access">Access / Login</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Priority</label>
+                  <select id="det-priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+                <div class="full-span">
+                  <label class="field-label">Short Description</label>
+                  <input type="text" id="det-short-desc" />
+                </div>
+                <div class="full-span">
+                  <label class="field-label">Description</label>
+                  <textarea id="det-desc" rows="3"></textarea>
+                </div>
+                <div id="det-res-code-wrap" class="hidden">
+                  <label class="field-label">Resolution Code</label>
+                  <input type="text" id="det-res-code" readonly class="readonly-input" />
+                </div>
+                <div id="det-res-notes-wrap" class="full-span hidden">
+                  <label class="field-label">Resolution Notes</label>
+                  <textarea id="det-res-notes" rows="2" readonly class="readonly-input"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- WORK NOTES SECTION -->
+            <div class="card">
+              <h3>Work Notes & Activity Comments</h3>
+              <div class="worknote-input-wrap">
+                <textarea id="worknote-text" rows="2" placeholder="Add work note or comment (visible to Caller and Support)..."></textarea>
+                <button class="btn-primary" onclick="postWorkNote()">Post</button>
+              </div>
+              <div id="worknotes-list" class="worknotes-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MY PROBLEMS -->
+        <section id="section-problems" class="page-section hidden">
+          <div class="section-header">
+            <h2>My Problems</h2>
+          </div>
+          <div class="card" id="create-problem-card">
+            <h3>Log New Problem</h3>
+            <form id="problem-form" class="grid-form">
+              <input type="text" id="prob-title" placeholder="Problem Title (e.g., Recurring MySQL Timeout)" required />
+              <select id="prob-impact" required>
+                <option value="Low">Low Impact</option>
+                <option value="Medium" selected>Medium Impact</option>
+                <option value="High">High Impact</option>
+              </select>
+              <input type="text" id="prob-incident" placeholder="Related Incident (e.g., INC0001)" />
+              <textarea id="prob-root-cause" placeholder="Root Cause Analysis..." rows="2" class="full-span"></textarea>
+              <button type="submit" class="btn-primary">Log Problem</button>
+            </form>
+          </div>
+
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Impact</th>
+                  <th>Related Incident</th>
+                  <th>Root Cause</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="problems-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. MY CHANGE (WITH FILE UPLOAD) -->
+        <section id="section-changes" class="page-section hidden">
+          <div class="section-header">
+            <h2>My Change Requests</h2>
+          </div>
+          <div class="card" id="create-change-card">
+            <h3>Submit Change Request & Upload File</h3>
+            <form id="change-form" class="grid-form">
+              <input type="text" id="chg-title" placeholder="Change Title (e.g., Upgrade Production API)" required />
+              <select id="chg-type" required>
+                <option value="Standard">Standard Change</option>
+                <option value="Normal" selected>Normal Change</option>
+                <option value="Emergency">Emergency Change</option>
+              </select>
+              <select id="chg-risk" required>
+                <option value="Low">Low Risk</option>
+                <option value="Medium" selected>Medium Risk</option>
+                <option value="High">High Risk</option>
+              </select>
+              <div>
+                <label class="field-label">Attach Document / Config File</label>
+                <input type="file" id="chg-file" />
+              </div>
+              <textarea id="chg-plan" placeholder="Implementation & Rollback Plan..." rows="2" class="full-span"></textarea>
+              <button type="submit" class="btn-primary">Submit Change</button>
+            </form>
+          </div>
+
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Risk</th>
+                  <th>Status</th>
+                  <th>Attached File</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="changes-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. SERVICEHUB COPILOT -->
+        <section id="section-ai" class="page-section hidden">
+          <div class="section-header">
+            <h2>ServiceHub Copilot</h2>
+          </div>
+          <div class="card">
+            <h3>Ask ServiceHub Copilot (Python + Gemini JSON Response)</h3>
+            <form id="ai-form">
+              <textarea id="ai-prompt" rows="3" placeholder="Ask anything, e.g., How do I troubleshoot a 502 Bad Gateway error?" required></textarea>
+              <div style="margin-top:0.75rem;">
+                <button type="submit" class="btn-ai" id="ai-submit-btn">✨ Send Request to Copilot</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="ai-result-card" class="card ai-summary-card hidden">
+            <h3>Copilot Response</h3>
+            <div id="ai-answer-text" class="ai-answer"></div>
+            <details open>
+              <summary style="cursor:pointer; font-size:0.82rem; color:#6d28d9; font-weight:600;">Raw JSON Returned by Python API</summary>
+              <pre id="ai-json-output" class="json-box"></pre>
+            </details>
+          </div>
+        </section>
+
+        <!-- 6. USER ROLES (ADMIN ONLY) -->
+        <section id="section-users" class="page-section hidden">
+          <div class="section-header">
+            <h2>User Role Management (Admin Only)</h2>
+          </div>
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Current Role</th>
+                  <th>Upgrade / Change Role</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
-  </header>
-
-  <main class="container">
-    <!-- 1. DASHBOARD -->
-    <section id="section-dashboard" class="page-section">
-      <h2>Dashboard Overview</h2>
-      <div class="stats-grid">
-        <div class="stat-card">
-          <h3>My Incidents</h3>
-          <p class="stat-number" id="stat-inc-total">0</p>
-          <small id="stat-inc-detail">Open: 0 | In Progress: 0 | Resolved: 0</small>
-        </div>
-        <div class="stat-card">
-          <h3>My Problems</h3>
-          <p class="stat-number" id="stat-prob-total">0</p>
-          <small id="stat-prob-detail">Investigating: 0 | Resolved: 0</small>
-        </div>
-        <div class="stat-card">
-          <h3>My Changes</h3>
-          <p class="stat-number" id="stat-chg-total">0</p>
-          <small id="stat-chg-detail">Pending: 0 | Approved: 0</small>
-        </div>
-      </div>
-
-      <div class="card info-card">
-        <h3>Answerson ServiceHub — Role & API Info</h3>
-        <p id="role-info-text"></p>
-        <p style="margin-top: 0.5rem;">Interactive Swagger API Docs for testing: <a href="/docs" target="_blank">/docs</a></p>
-      </div>
-    </section>
-
-    <!-- 2. MY INCIDENTS (LIST + RECORD DETAIL) -->
-    <section id="section-incidents" class="page-section hidden">
-      <!-- LIST VIEW -->
-      <div id="incidents-list-view">
-        <h2>My Incidents</h2>
-
-        <div class="card" id="create-incident-card">
-          <h3>Create New Incident</h3>
-          <form id="incident-form" class="grid-form">
-            <div>
-              <label class="field-label">Caller</label>
-              <input type="text" id="inc-caller" placeholder="Caller name" required />
-            </div>
-            <div>
-              <label class="field-label">Assigned To</label>
-              <input type="text" id="inc-assigned" placeholder="Enter assignee name (optional)" />
-            </div>
-            <div>
-              <label class="field-label">Category</label>
-              <select id="inc-category" required>
-                <option value="">Select Category</option>
-                <option value="Network">Network</option>
-                <option value="Software">Software</option>
-                <option value="Hardware">Hardware</option>
-                <option value="Database">Database</option>
-                <option value="Access">Access / Login</option>
-              </select>
-            </div>
-            <div>
-              <label class="field-label">Priority</label>
-              <select id="inc-priority" required>
-                <option value="Low">Low</option>
-                <option value="Medium" selected>Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
-              </select>
-            </div>
-            <div class="full-span">
-              <label class="field-label">Short Description</label>
-              <input type="text" id="inc-short-desc" placeholder="Brief summary (e.g., VPN Connection Failed)" required />
-            </div>
-            <div class="full-span">
-              <label class="field-label">Description</label>
-              <textarea id="inc-desc" placeholder="Full incident details..." rows="2"></textarea>
-            </div>
-            <button type="submit" class="btn-primary">Save Incident</button>
-          </form>
-        </div>
-
-        <div class="filter-bar">
-          <span>Filter by Status:</span>
-          <button class="filter-btn active" onclick="loadIncidents('All', this)">All</button>
-          <button class="filter-btn" onclick="loadIncidents('Open', this)">Open</button>
-          <button class="filter-btn" onclick="loadIncidents('In Progress', this)">In Progress</button>
-          <button class="filter-btn" onclick="loadIncidents('Resolved', this)">Resolved</button>
-        </div>
-
-        <div class="card table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Number</th>
-                <th>Short Description</th>
-                <th>Caller</th>
-                <th>Assigned To</th>
-                <th>Category</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="incidents-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- RECORD DETAIL VIEW -->
-      <div id="incident-detail-view" class="hidden">
-        <div class="record-header">
-          <div>
-            <h2 id="detail-inc-heading">Incident INC0001</h2>
-            <small id="detail-role-notice" class="muted-text"></small>
-          </div>
-          <div class="action-bar">
-            <button class="btn-secondary" onclick="closeIncidentDetail()">← Back</button>
-            <button class="btn-primary" id="btn-save-inc" onclick="saveIncidentDetail()">Save / Update</button>
-            <button class="btn-ai" id="btn-ai-summarize" onclick="summarizeIncidentAI()">✨ AI Summarize</button>
-            <button class="btn-success" id="btn-complete-inc" onclick="openCompleteModal()">✓ Complete</button>
-            <button class="btn-danger hidden" id="btn-delete-inc" onclick="deleteCurrentIncident()">Delete</button>
-          </div>
-        </div>
-
-        <!-- AI SUMMARY OUTPUT BOX -->
-        <div id="detail-ai-summary-box" class="card ai-summary-card hidden">
-          <h3>ServiceHub Copilot — Incident Summary</h3>
-          <div id="detail-ai-summary-text" class="ai-answer"></div>
-          <details>
-            <summary>View Raw JSON Response</summary>
-            <pre id="detail-ai-summary-json" class="json-box"></pre>
-          </details>
-        </div>
-
-        <!-- INCIDENT RECORD FORM -->
-        <div class="card">
-          <div class="grid-form">
-            <div>
-              <label class="field-label">Incident Number</label>
-              <input type="text" id="det-number" readonly class="readonly-input" />
-            </div>
-            <div>
-              <label class="field-label">Status</label>
-              <select id="det-status">
-                <option value="Open">Open</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Resolved">Resolved</option>
-                <option value="Closed">Closed</option>
-              </select>
-            </div>
-            <div>
-              <label class="field-label">Caller</label>
-              <input type="text" id="det-caller" />
-            </div>
-            <div>
-              <label class="field-label">Assigned To</label>
-              <input type="text" id="det-assigned" />
-            </div>
-            <div>
-              <label class="field-label">Category</label>
-              <select id="det-category">
-                <option value="Network">Network</option>
-                <option value="Software">Software</option>
-                <option value="Hardware">Hardware</option>
-                <option value="Database">Database</option>
-                <option value="Access">Access / Login</option>
-              </select>
-            </div>
-            <div>
-              <label class="field-label">Priority</label>
-              <select id="det-priority">
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
-              </select>
-            </div>
-            <div class="full-span">
-              <label class="field-label">Short Description</label>
-              <input type="text" id="det-short-desc" />
-            </div>
-            <div class="full-span">
-              <label class="field-label">Description</label>
-              <textarea id="det-desc" rows="3"></textarea>
-            </div>
-            <div id="det-res-code-wrap" class="hidden">
-              <label class="field-label">Resolution Code</label>
-              <input type="text" id="det-res-code" readonly class="readonly-input" />
-            </div>
-            <div id="det-res-notes-wrap" class="full-span hidden">
-              <label class="field-label">Resolution Notes</label>
-              <textarea id="det-res-notes" rows="2" readonly class="readonly-input"></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- WORK NOTES SECTION -->
-        <div class="card">
-          <h3>Work Notes & Activity Comments</h3>
-          <div class="worknote-input-wrap">
-            <textarea id="worknote-text" rows="2" placeholder="Add work note or comment (visible to Caller and Support)..."></textarea>
-            <button class="btn-primary" onclick="postWorkNote()">Post</button>
-          </div>
-          <div id="worknotes-list" class="worknotes-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. MY PROBLEMS -->
-    <section id="section-problems" class="page-section hidden">
-      <h2>My Problems</h2>
-      <div class="card" id="create-problem-card">
-        <h3>Log New Problem</h3>
-        <form id="problem-form" class="grid-form">
-          <input type="text" id="prob-title" placeholder="Problem Title (e.g., Recurring MySQL Timeout)" required />
-          <select id="prob-impact" required>
-            <option value="Low">Low Impact</option>
-            <option value="Medium" selected>Medium Impact</option>
-            <option value="High">High Impact</option>
-          </select>
-          <input type="text" id="prob-incident" placeholder="Related Incident (e.g., INC0001)" />
-          <textarea id="prob-root-cause" placeholder="Root Cause Analysis..." rows="2" class="full-span"></textarea>
-          <button type="submit" class="btn-primary">Log Problem</button>
-        </form>
-      </div>
-
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Impact</th>
-              <th>Related Incident</th>
-              <th>Root Cause</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="problems-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 4. MY CHANGE (WITH FILE UPLOAD) -->
-    <section id="section-changes" class="page-section hidden">
-      <h2>My Change Requests</h2>
-      <div class="card" id="create-change-card">
-        <h3>Submit Change Request & Upload File</h3>
-        <form id="change-form" class="grid-form">
-          <input type="text" id="chg-title" placeholder="Change Title (e.g., Upgrade Production API)" required />
-          <select id="chg-type" required>
-            <option value="Standard">Standard Change</option>
-            <option value="Normal" selected>Normal Change</option>
-            <option value="Emergency">Emergency Change</option>
-          </select>
-          <select id="chg-risk" required>
-            <option value="Low">Low Risk</option>
-            <option value="Medium" selected>Medium Risk</option>
-            <option value="High">High Risk</option>
-          </select>
-          <div class="file-input-wrap">
-            <label for="chg-file">Attach Change Document / Config File:</label>
-            <input type="file" id="chg-file" />
-          </div>
-          <textarea id="chg-plan" placeholder="Implementation & Rollback Plan..." rows="2" class="full-span"></textarea>
-          <button type="submit" class="btn-primary">Submit Change</button>
-        </form>
-      </div>
-
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Risk</th>
-              <th>Status</th>
-              <th>Attached File</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="changes-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 5. SERVICEHUB COPILOT -->
-    <section id="section-ai" class="page-section hidden">
-      <h2>ServiceHub Copilot</h2>
-      <div class="card">
-        <h3>Ask ServiceHub Copilot (Python + Gemini JSON Response)</h3>
-        <form id="ai-form">
-          <textarea id="ai-prompt" rows="3" placeholder="Ask anything, e.g., How do I troubleshoot a 502 Bad Gateway error?" required></textarea>
-          <button type="submit" class="btn-primary" id="ai-submit-btn">Send Request to Copilot</button>
-        </form>
-      </div>
-
-      <div id="ai-result-card" class="card hidden">
-        <h3>Copilot Response</h3>
-        <div id="ai-answer-text" class="ai-answer"></div>
-        <h4>Raw JSON Returned by Python API:</h4>
-        <pre id="ai-json-output" class="json-box"></pre>
-      </div>
-    </section>
-
-    <!-- 6. USER ROLES (ADMIN ONLY) -->
-    <section id="section-users" class="page-section hidden">
-      <h2>User Role Management (Admin Only)</h2>
-      <div class="card table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Username</th>
-              <th>Current Role</th>
-              <th>Upgrade / Change Role</th>
-            </tr>
-          </thead>
-          <tbody id="users-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+  </div>
 
   <!-- COMPLETE / RESOLUTION POPUP MODAL -->
   <div id="complete-modal" class="modal-overlay hidden">
@@ -381,6 +412,8 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=3"></script>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>
