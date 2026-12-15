@@ -307,7 +307,7 @@ def create_incident(incident: IncidentCreate, current_user: dict = Depends(get_c
         raise HTTPException(status_code=400, detail="Short Description is required")
 
     caller = (incident.caller or current_user["username"]).strip()
-    assigned_to = (incident.assigned_to or "Nagarajan").strip()
+    assigned_to = (incident.assigned_to or "Unassigned").strip()
 
     db = get_db()
     try:

@@ -125,27 +125,31 @@ document.getElementById("incident-form").addEventListener("submit", async (e) =>
   e.preventDefault();
   const payload = {
     caller: document.getElementById("inc-caller").value.trim() || username,
-    assigned_to: document.getElementById("inc-assigned").value.trim() || "Nagarajan",
+    assigned_to: document.getElementById("inc-assigned").value.trim() || "Unassigned",
     category: document.getElementById("inc-category").value,
     priority: document.getElementById("inc-priority").value,
     short_description: document.getElementById("inc-short-desc").value.trim(),
     description: document.getElementById("inc-desc").value.trim(),
   };
 
-  const res = await apiFetch("/api/incidents", {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (res && !res.ok) {
-    const err = await res.json();
-    alert(err.detail || "Could not create incident");
-    return;
+  try {
+    const res = await apiFetch("/api/incidents", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify(payload),
+    });
+    if (!res) return;
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || "Could not create incident");
+      return;
+    }
+    e.target.reset();
+    document.getElementById("inc-caller").value = username;
+    loadIncidents("All");
+  } catch (err) {
+    alert("Error saving incident: " + err.message);
   }
-  e.target.reset();
-  document.getElementById("inc-caller").value = username;
-  document.getElementById("inc-assigned").value = "Nagarajan";
-  loadIncidents("All");
 });
 
 async function openIncidentDetail(id) {

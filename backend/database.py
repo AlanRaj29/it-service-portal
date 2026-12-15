@@ -105,7 +105,7 @@ def init_db():
             category VARCHAR(100) NOT NULL,
             priority VARCHAR(50) NOT NULL,
             status VARCHAR(50) DEFAULT 'Open',
-            assigned_to VARCHAR(100) DEFAULT 'Nagarajan',
+            assigned_to VARCHAR(100) DEFAULT 'Unassigned',
             description TEXT,
             resolution_code VARCHAR(100) DEFAULT '',
             resolution_notes TEXT DEFAULT '',

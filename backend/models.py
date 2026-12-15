@@ -24,7 +24,7 @@ class IncidentCreate(BaseModel):
     category: str
     priority: str
     status: Optional[str] = "Open"
-    assigned_to: Optional[str] = "Nagarajan"
+    assigned_to: Optional[str] = "Unassigned"
     description: Optional[str] = ""
 
 
