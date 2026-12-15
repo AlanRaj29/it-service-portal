@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IT Service Portal — Login</title>
+  <title>Answerson ServiceHub — Login</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body class="auth-body">
   <div class="auth-card">
     <div class="auth-header">
-      <h1>IT Service Portal</h1>
-      <p>Incident • Problem • Change • AI Assistant</p>
+      <h1>Answerson ServiceHub</h1>
+      <p>Incident • Problem • Change • ServiceHub Copilot</p>
     </div>
 
     <div class="auth-tabs">
@@ -28,7 +28,12 @@
         <input type="password" id="login-password" placeholder="Enter password" required />
       </div>
       <button type="submit" class="btn-primary full-width">Sign In</button>
-      <p class="demo-hint">Default login: <strong>admin</strong> / <strong>admin123</strong></p>
+      <div class="demo-hint">
+        <strong>Demo Accounts:</strong><br />
+        Admin: <b>admin</b> / <b>admin123</b><br />
+        ITIL (Work Notes Only): <b>itil_user</b> / <b>itil123</b><br />
+        Caller: <b>caller_user</b> / <b>caller123</b>
+      </div>
     </form>
 
     <form id="register-form" class="auth-form hidden">
@@ -40,7 +45,7 @@
         <label for="reg-password">Password</label>
         <input type="password" id="reg-password" placeholder="Choose password" required />
       </div>
-      <button type="submit" class="btn-primary full-width">Create Account</button>
+      <button type="submit" class="btn-primary full-width">Create Account (Caller)</button>
     </form>
 
     <div id="auth-message" class="message-box hidden"></div>
@@ -84,6 +89,7 @@
         }
         localStorage.setItem("token", data.access_token);
         localStorage.setItem("username", data.username);
+        localStorage.setItem("role", data.role);
         window.location.href = "/dashboard";
       } catch (err) {
         showAuthMsg("Server error. Make sure backend is running.", true);

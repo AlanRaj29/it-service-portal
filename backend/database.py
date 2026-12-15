@@ -57,8 +57,16 @@ def row_to_dict(row) -> dict:
     return dict(row)
 
 
+def _ensure_column(db: DBWrapper, table: str, column: str, col_def: str):
+    """Safely add a column if upgrading from an older database file."""
+    try:
+        db.execute(f"SELECT {column} FROM {table} LIMIT 1").fetchall()
+    except Exception:
+        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_def}")
+
+
 def init_db():
-    """Create tables if they do not exist and seed a default admin user."""
+    """Create tables if they do not exist and seed default role users."""
     if DB_TYPE == "mysql":
         import mysql.connector
 
@@ -82,7 +90,7 @@ def init_db():
             id {auto_inc},
             username VARCHAR(100) UNIQUE NOT NULL,
             password_hash VARCHAR(255) NOT NULL,
-            role VARCHAR(50) DEFAULT 'Engineer',
+            role VARCHAR(50) DEFAULT 'Caller',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -90,13 +98,36 @@ def init_db():
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS incidents (
             id {auto_inc},
+            incident_number VARCHAR(30),
+            caller VARCHAR(100) DEFAULT 'caller_user',
+            short_description VARCHAR(255),
             title VARCHAR(200) NOT NULL,
             category VARCHAR(100) NOT NULL,
             priority VARCHAR(50) NOT NULL,
             status VARCHAR(50) DEFAULT 'Open',
-            assigned_to VARCHAR(100) DEFAULT 'Unassigned',
+            assigned_to VARCHAR(100) DEFAULT 'Nagarajan',
             description TEXT,
+            resolution_code VARCHAR(100) DEFAULT '',
+            resolution_notes TEXT DEFAULT '',
             created_by VARCHAR(100),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # Upgrade existing incidents table if created before this version
+    _ensure_column(db, "incidents", "incident_number", "VARCHAR(30)")
+    _ensure_column(db, "incidents", "caller", "VARCHAR(100) DEFAULT 'caller_user'")
+    _ensure_column(db, "incidents", "short_description", "VARCHAR(255)")
+    _ensure_column(db, "incidents", "resolution_code", "VARCHAR(100) DEFAULT ''")
+    _ensure_column(db, "incidents", "resolution_notes", "TEXT DEFAULT ''")
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS incident_notes (
+            id {auto_inc},
+            incident_id INT NOT NULL,
+            author VARCHAR(100) NOT NULL,
+            author_role VARCHAR(50) NOT NULL,
+            note TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -139,17 +170,21 @@ def init_db():
         )
     """)
 
-    # Seed default user (admin / admin123) if users table is empty
-    cur = db.execute("SELECT COUNT(*) AS cnt FROM users")
-    row = cur.fetchone()
-    count = row["cnt"] if isinstance(row, dict) else row[0]
-    if count == 0:
-        from backend.auth import hash_password
+    # Seed default users for testing all 3 roles
+    from backend.auth import hash_password
 
-        db.execute(
-            "INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)",
-            ("admin", hash_password("admin123"), "Admin"),
-        )
+    seed_users = [
+        ("admin", "admin123", "Admin"),
+        ("itil_user", "itil123", "ITIL"),
+        ("caller_user", "caller123", "Caller"),
+    ]
+    for uname, pwd, role in seed_users:
+        existing = db.execute("SELECT id FROM users WHERE username = %s", (uname,)).fetchone()
+        if not existing:
+            db.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (%s, %s, %s)",
+                (uname, hash_password(pwd), role),
+            )
 
     db.commit()
     db.close()
