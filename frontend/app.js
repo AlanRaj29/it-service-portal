@@ -8,8 +8,7 @@ if (!token) {
 
 let currentIncidentId = null;
 
-document.getElementById("user-badge").textContent =
-  username.toLowerCase() === userRole.toLowerCase() ? userRole : `${username} • ${userRole}`;
+document.getElementById("user-badge").textContent = username;
 
 // Role-based UI visibility
 if (userRole === "Admin") {
